@@ -87,7 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   return {
     port: int(env.PORT, 8080, 1, 65535),
-    token: (env.TELEGRAM_BOT_TOKEN || '').trim(),
+    token: normalizeToken(env.TELEGRAM_BOT_TOKEN),
     webAppUrl: (env.WEBAPP_URL || '').trim().replace(/\/$/, ''),
     botUsername: (env.BOT_USERNAME || '').trim().replace(/^@/, ''),
     devMode,
@@ -111,4 +111,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       bonusCoinsBase: DEFAULT_RULES.bonusCoinsBase,
     },
   };
+}
+
+/** Accepts a pasted token with stray quotes, spaces, a "bot" prefix or "KEY=" prefix. */
+export function normalizeToken(raw: string | undefined): string {
+  const value = (raw || '').trim();
+  const match = value.match(/\d{5,15}:[A-Za-z0-9_-]{30,}/);
+  return match ? match[0] : value;
 }

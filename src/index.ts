@@ -33,6 +33,7 @@ server.listen(config.port, () => {
     console.log(`Client-side ad rewards: ${config.allowClientAdReward ? 'ON (insecure)' : 'off'}`);
   }
   if (!config.token) console.log('TELEGRAM_BOT_TOKEN is empty. Real Mini App logins will be rejected.');
+  else console.log(`Bot token: bot id ${config.token.split(':')[0]}, format ${/^\d{5,15}:[A-Za-z0-9_-]{30,}$/.test(config.token) ? 'ok' : 'INVALID'}, username ${botUsername || 'unresolved (token rejected by Telegram?)'}`);
 });
 
 if (config.token && config.webAppUrl) {
