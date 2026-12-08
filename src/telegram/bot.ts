@@ -41,7 +41,7 @@ export function startReplyText(): string {
     '',
     'Tap the neon coin. Stack points. Climb the ranks.',
     '',
-    'Points only — not cryptocurrency, not a wallet, and not redeemable for money.',
+    'Points may be considered for a possible future community airdrop. No guarantee, no fixed value.',
   ].join('\n');
 }
 

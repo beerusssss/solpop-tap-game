@@ -11,6 +11,9 @@ import type { GameService, Identity } from '../game/service.js';
 import { presentConfig, presentLeaderboard, presentUser } from '../game/view.js';
 import { HttpError, readJson } from './body.js';
 import { handleUpdate } from '../telegram/bot.js';
+import { RiskStore, type RequestSignals } from '../fraud/store.js';
+import { isSolanaAddress } from '../wallet/solana.js';
+import crypto from 'node:crypto';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -32,6 +35,33 @@ export interface AppDeps {
   game: GameService;
   botUsername: string;
   webRoot?: string;
+  risk?: RiskStore;
+}
+
+interface AuthResult {
+  identity: Identity;
+  signals: RequestSignals;
+}
+
+function headerValue(req: http.IncomingMessage, name: string): string | null {
+  const v = req.headers[name];
+  const s = (Array.isArray(v) ? v[0] : v)?.trim();
+  return s ? s.slice(0, 300) : null;
+}
+
+/** Client IP: first X-Forwarded-For hop (Render/Cloudflare set it), else the socket address. */
+function clientIp(req: http.IncomingMessage): string | null {
+  const fwd = headerValue(req, 'x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim() || null;
+  return req.socket.remoteAddress ?? null;
+}
+
+function riskStore(deps: AppDeps): RiskStore {
+  if (!deps.risk) {
+    const salt = process.env.FINGERPRINT_SALT?.trim() || crypto.createHash('sha256').update(`solpop-fp:${deps.config.token || 'dev'}`).digest('hex');
+    deps.risk = new RiskStore(deps.db, salt);
+  }
+  return deps.risk;
 }
 
 function send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
@@ -46,18 +76,22 @@ function send(res: http.ServerResponse, status: number, body: unknown, headers: 
   res.end(payload);
 }
 
-function authenticate(req: http.IncomingMessage, config: Config): Identity {
+function authenticate(req: http.IncomingMessage, config: Config): AuthResult {
+  const base = { ip: clientIp(req), userAgent: headerValue(req, 'user-agent'), platform: headerValue(req, 'x-tg-platform')?.slice(0, 32) ?? null };
   const header = req.headers.authorization || '';
   if (header.startsWith('tma ')) {
     if (!config.token) throw new HttpError(401, 'bot_token_missing');
     const verified = verifyInitData(header.slice(4).trim(), config.token, Math.floor(Date.now() / 1000), config.initDataMaxAge);
     if (!verified) throw new HttpError(401, 'bad_init_data');
     return {
-      id: verified.user.id,
-      firstName: verified.user.first_name,
-      lastName: verified.user.last_name ?? null,
-      username: verified.user.username ?? null,
-      startParam: verified.startParam,
+      identity: {
+        id: verified.user.id,
+        firstName: verified.user.first_name,
+        lastName: verified.user.last_name ?? null,
+        username: verified.user.username ?? null,
+        startParam: verified.startParam,
+      },
+      signals: { ...base, isPremium: verified.user.is_premium === true, languageCode: verified.user.language_code ?? null },
     };
   }
   if (config.devMode && header.startsWith('dev ')) {
@@ -67,14 +101,14 @@ function authenticate(req: http.IncomingMessage, config: Config): Identity {
     const name = (Array.isArray(nameHeader) ? nameHeader[0] : nameHeader)?.trim() || 'Player';
     const startHeader = req.headers['x-dev-start'];
     const startParam = (Array.isArray(startHeader) ? startHeader[0] : startHeader)?.trim() || null;
-    return { id, firstName: name.slice(0, 64), username: null, startParam };
+    return { identity: { id, firstName: name.slice(0, 64), username: null, startParam }, signals: { ...base, isPremium: null, languageCode: null } };
   }
   throw new HttpError(401, 'unauthorized');
 }
 
 function envelope(deps: AppDeps, result: { user: import('../game/service.js').UserRecord; tick: { passiveGained: number; offlineMs: number }; acceptedTaps: number }, now: number) {
   return {
-    user: presentUser(result.user, deps.config, deps.botUsername, now),
+    user: { ...presentUser(result.user, deps.config, deps.botUsername, now), wallet: riskStore(deps).getWallet(result.user.id) },
     passiveGained: result.tick.passiveGained,
     offlineMs: result.tick.offlineMs,
     acceptedTaps: result.acceptedTaps,
@@ -196,10 +230,40 @@ async function handleReward(deps: AppDeps, url: URL, res: http.ServerResponse): 
 }
 
 async function handleApi(deps: AppDeps, req: http.IncomingMessage, res: http.ServerResponse, pathName: string): Promise<void> {
-  const identity = authenticate(req, deps.config);
+  const { identity, signals } = authenticate(req, deps.config);
   const now = Date.now();
+  const risk = riskStore(deps);
+  const afterSync = (userId: number, taps: number, accepted: number) => {
+    try {
+      risk.recordSignals(userId, signals, now);
+      risk.recordBatch(userId, taps, accepted, now);
+      risk.maybeScore(userId, now);
+      if (Math.random() < 0.002) risk.prune(now);
+    } catch (error) {
+      console.warn(`risk scoring failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    }
+  };
   if (req.method === 'GET' && pathName === '/api/me') {
     const result = deps.game.sync(identity, 0, now);
+    afterSync(identity.id, 0, 0);
+    send(res, 200, envelope(deps, result, now));
+    return;
+  }
+  if (req.method === 'POST' && pathName === '/api/wallet') {
+    const body = (await readJson(req)) as { address?: unknown };
+    const address = typeof body.address === 'string' ? body.address.trim() : '';
+    if (!isSolanaAddress(address)) throw new HttpError(400, 'bad_address');
+    const result = deps.game.sync(identity, 0, now);
+    risk.setWallet(identity.id, address, now);
+    afterSync(identity.id, 0, 0);
+    risk.score(identity.id, now);
+    send(res, 200, envelope(deps, result, now));
+    return;
+  }
+  if (req.method === 'DELETE' && pathName === '/api/wallet') {
+    const result = deps.game.sync(identity, 0, now);
+    risk.removeWallet(identity.id);
+    risk.score(identity.id, now);
     send(res, 200, envelope(deps, result, now));
     return;
   }
@@ -210,6 +274,7 @@ async function handleApi(deps: AppDeps, req: http.IncomingMessage, res: http.Ser
       throw new HttpError(400, 'bad_taps');
     }
     const result = deps.game.sync(identity, taps, now);
+    afterSync(identity.id, taps, result.acceptedTaps);
     send(res, 200, envelope(deps, result, now));
     return;
   }

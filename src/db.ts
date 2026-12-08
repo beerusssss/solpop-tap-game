@@ -57,5 +57,47 @@ export function migrate(db: DatabaseSync): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_ad_claims_user ON ad_claims (user_id, status, created_at);
+
+    CREATE TABLE IF NOT EXISTS user_meta (
+      user_id INTEGER PRIMARY KEY,
+      is_premium INTEGER,
+      language_code TEXT,
+      platform TEXT,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tap_batches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      at_ms INTEGER NOT NULL,
+      taps INTEGER NOT NULL,
+      accepted INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_tap_batches_user ON tap_batches (user_id, at_ms);
+
+    CREATE TABLE IF NOT EXISTS fingerprints (
+      user_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      hash TEXT NOT NULL,
+      first_seen INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL,
+      PRIMARY KEY (user_id, kind, hash)
+    );
+    CREATE INDEX IF NOT EXISTS idx_fingerprints_hash ON fingerprints (kind, hash);
+
+    CREATE TABLE IF NOT EXISTS wallets (
+      user_id INTEGER PRIMARY KEY,
+      address TEXT NOT NULL,
+      linked_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_wallets_address ON wallets (address);
+
+    CREATE TABLE IF NOT EXISTS risk_scores (
+      user_id INTEGER PRIMARY KEY,
+      human_score INTEGER NOT NULL,
+      flags TEXT NOT NULL,
+      stats TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
 }

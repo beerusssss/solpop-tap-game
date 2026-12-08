@@ -370,7 +370,7 @@ function renderEarn() {
       </div>`;
   root.innerHTML = `
     <h2 class="screen-title">Earn</h2>
-    <p class="lede">Daily streak, then optional ads. Still just points.</p>
+    <p class="lede">Daily streak, optional ads, and your airdrop wallet.</p>
     <section class="card">
       <div class="card-head">
         <div>
@@ -382,11 +382,93 @@ function renderEarn() {
       <div class="days">${days}</div>
       ${claim}
     </section>
+    ${walletCard()}
     ${ads}
     <p class="fine center">${esc(config.disclaimer)}</p>`;
+  bindWallet();
   $('claim-daily')?.addEventListener('click', () => void claimDaily());
   root.querySelectorAll<HTMLButtonElement>('[data-ad]').forEach((button) => {
     button.addEventListener('click', () => void watch(button.dataset.ad as RewardType));
+  });
+}
+
+const SOLANA_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+let walletBusy = false;
+let walletEditing = false;
+
+function shortAddress(a: string): string {
+  return a.length > 12 ? `${a.slice(0, 5)}…${a.slice(-5)}` : a;
+}
+
+function walletCard(): string {
+  const linked = state.wallet;
+  if (linked && !walletEditing) {
+    return `<section class="card wallet-card linked" style="margin-top:12px">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Airdrop wallet</div>
+          <h2>Wallet linked</h2>
+        </div>
+        <div class="sol-badge" aria-hidden="true">◎</div>
+      </div>
+      <div class="linkbox wallet-box"><span class="dot-ok" aria-hidden="true"></span><code title="${esc(linked)}">${esc(shortAddress(linked))}</code>
+        <button class="buy ghost" type="button" id="wallet-change">Change</button></div>
+      <p class="fine" style="margin-top:10px">Keep tapping by hand. Points may be considered for a possible future community airdrop. No guarantee, no fixed value.</p>
+    </section>`;
+  }
+  return `<section class="card wallet-card" style="margin-top:12px">
+    <div class="card-head">
+      <div>
+        <div class="kicker">Airdrop wallet</div>
+        <h2>Link your Solana wallet</h2>
+      </div>
+      <div class="sol-badge" aria-hidden="true">◎</div>
+    </div>
+    <p class="lede" style="margin-top:8px">Paste your Solana address (Phantom, Solflare, Backpack…). Only your public address, never a seed phrase.</p>
+    <div class="wallet-form">
+      <input id="wallet-input" class="wallet-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="e.g. 7xKX…AsU" value="${esc(linked && walletEditing ? linked : '')}" maxlength="44" aria-label="Solana wallet address" />
+      <button class="buy wide" type="button" id="wallet-save" ${walletBusy ? 'disabled' : ''}>${walletBusy ? 'Linking…' : 'Link wallet'}</button>
+    </div>
+    <p class="fine" id="wallet-hint">One wallet per player. The same wallet on several accounts is not eligible.</p>
+  </section>`;
+}
+
+function bindWallet() {
+  $('wallet-change')?.addEventListener('click', () => {
+    walletEditing = true;
+    renderEarn();
+  });
+  const input = document.getElementById('wallet-input') as HTMLInputElement | null;
+  const hint = document.getElementById('wallet-hint');
+  input?.addEventListener('input', () => {
+    const v = input.value.trim();
+    input.classList.toggle('bad', v.length > 0 && !SOLANA_RE.test(v));
+    input.classList.toggle('good', SOLANA_RE.test(v));
+  });
+  $('wallet-save')?.addEventListener('click', async () => {
+    const v = input?.value.trim() || '';
+    if (!SOLANA_RE.test(v)) {
+      if (hint) hint.textContent = 'That does not look like a Solana address.';
+      input?.classList.add('bad');
+      hapticNote('error');
+      return;
+    }
+    walletBusy = true;
+    renderEarn();
+    try {
+      const data = await api.linkWallet(v);
+      walletEditing = false;
+      applyPayload(data);
+      toast('Wallet linked');
+      hapticNote('success');
+    } catch {
+      toast('Invalid Solana address');
+      hapticNote('error');
+    } finally {
+      walletBusy = false;
+      renderEarn();
+    }
   });
 }
 

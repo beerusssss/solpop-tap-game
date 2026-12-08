@@ -7,6 +7,7 @@ export interface TelegramWebUser {
   username?: string;
   photo_url?: string;
   language_code?: string;
+  is_premium?: boolean;
 }
 
 export interface VerifiedInitData {
@@ -86,6 +87,7 @@ export function verifyInitData(
       username: typeof record.username === 'string' ? record.username : undefined,
       photo_url: typeof record.photo_url === 'string' ? record.photo_url : undefined,
       language_code: typeof record.language_code === 'string' ? record.language_code : undefined,
+      is_premium: record.is_premium === true,
     },
     authDate,
     startParam: params.get('start_param'),

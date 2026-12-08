@@ -17,7 +17,7 @@ import {
 } from './logic.js';
 import type { UserRecord } from './service.js';
 
-export const DISCLAIMER = 'In-game points only. Not cryptocurrency, no wallet, no cash value.';
+export const DISCLAIMER = 'In-game points. They may be considered for a possible future community airdrop, with no guarantee and no fixed value.';
 
 export function presentUser(user: UserRecord, config: Config, botUsername: string, now: number) {
   const p = user.profile;

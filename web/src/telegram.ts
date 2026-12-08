@@ -2,6 +2,7 @@ interface TelegramWebApp {
   ready: () => void;
   expand: () => void;
   initData: string;
+  platform?: string;
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
@@ -59,4 +60,8 @@ export function hapticNote(type: 'error' | 'success' | 'warning'): void {
   } catch {
     /* outside Telegram */
   }
+}
+
+export function telegramPlatform(): string {
+  return window.Telegram?.WebApp?.platform || 'web';
 }

@@ -2,7 +2,7 @@
 
 SolPop is a Telegram Mini App tap game in the spirit of Notcoin or Hamster Kombat, with a dark neon look. You tap a coin, spend energy, buy boosts, keep a daily streak, invite friends, and climb a leaderboard.
 
-**Points are play money.** They are not cryptocurrency, they are not connected to a wallet, and they cannot be cashed out or spent on anything outside the game. The app says this on the tap screen, the earn screen, the friends screen, and in the bot's `/start` reply.
+**Points and a possible airdrop.** Points are in-game points. They may be considered for a possible future community airdrop, with no guarantee and no fixed value. The app says this on every screen and in the bot's `/start` reply.
 
 ## What you get
 
@@ -196,6 +196,19 @@ Rewarded buttons:
 | Point drop | `2,500 + 200 × tap power` points |
 
 The cap (`REWARD_ADS_PER_DAY`, default 20) counts successful grants per UTC day, not taps on the button.
+
+## Airdrop readiness (review only)
+
+- **Human score.** Every sync logs a tap batch (`tap_batches`). Telegram signals from the signed `initData` (`is_premium`, `language_code`) and salted hashes of IP, user agent and Telegram platform go to `user_meta` and `fingerprints`. `src/fraud/scoring.ts` turns these into `humanScore` 0-100 plus `flags` in `risk_scores`: `low_activity`, `high_tps`, `robotic_rhythm`, `metronome_timing`, `marathon_session`, `impossible_streak`, `round_the_clock`, `rate_limited`, `new_account`, `no_username`, `no_language`, `shared_device`, `shared_ip`, `shared_wallet`, and a `premium` bonus. Scores refresh at most every 10 minutes per player. They never block play.
+- **Wallet.** The Earn screen has a Solana wallet card. `POST /api/wallet {address}` takes a base58 key that decodes to 32 bytes, and `DELETE /api/wallet` unlinks it. Each player has one wallet. A wallet used by more than one account is flagged and excluded.
+- **Snapshot.** `npm run airdrop:snapshot -- --supply 1000000000 [--threshold 60] [--launch-pct 25] [--vest-weeks 3] [--decimals 0] [--db path] [--out dir]` re-scores everyone. It then writes CSV and JSON files plus a printed summary:
+  - The pool is exactly 5% of supply, split pro rata by lifetime points.
+  - Eligible players have `humanScore >= threshold` and a wallet.
+  - Each wallet is capped at 0.05% of supply, and any excess is redistributed pro rata.
+  - The output includes a vesting plan with the launch unlock and weekly unlocks.
+  - **It never sends tokens.**
+- Set `FINGERPRINT_SALT` to a long random value in production.
+- Keep the database on a persistent disk before real players join.
 
 ## Tests
 

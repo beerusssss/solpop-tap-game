@@ -45,6 +45,7 @@ export interface UserView {
   adBonusCoins: number;
   referral: { count: number; earned: number; bonus: number; link: string | null; code: string };
   upgrades: UpgradeView[];
+  wallet: string | null;
 }
 
 export interface AppConfig {

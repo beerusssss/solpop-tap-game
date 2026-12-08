@@ -861,3 +861,30 @@ body[data-screen="ranks"] .screens {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Airdrop wallet */
+.wallet-card { position: relative; overflow: hidden; }
+.wallet-card::after {
+  content: ""; position: absolute; inset: -40% -30% auto auto; width: 220px; height: 220px; pointer-events: none;
+  background: radial-gradient(circle, rgba(20,241,149,.18), transparent 65%);
+}
+.sol-badge {
+  width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
+  font-size: 24px; font-weight: 800; color: #0b0618;
+  background: linear-gradient(135deg, #14f195 0%, #9945ff 100%);
+  box-shadow: 0 10px 26px rgba(153,69,255,.35), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.wallet-form { display: grid; gap: 10px; margin-top: 14px; }
+.wallet-input {
+  width: 100%; box-sizing: border-box; padding: 14px; border-radius: 14px;
+  background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.1); color: var(--ink);
+  font: 600 13px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .01em; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.wallet-input::placeholder { color: var(--faint); }
+.wallet-input:focus { border-color: rgba(192,132,252,.6); box-shadow: 0 0 0 3px rgba(124,58,237,.25); }
+.wallet-input.good { border-color: rgba(20,241,149,.7); box-shadow: 0 0 0 3px rgba(20,241,149,.15); }
+.wallet-input.bad { border-color: rgba(255,99,132,.7); box-shadow: 0 0 0 3px rgba(255,99,132,.15); }
+.wallet-box { margin-top: 14px; }
+.dot-ok { width: 9px; height: 9px; border-radius: 50%; background: var(--green-2); box-shadow: 0 0 10px var(--green-2); flex: none; }
+.buy.ghost { background: rgba(255,255,255,.08); color: var(--ink); box-shadow: none; min-width: 84px; }

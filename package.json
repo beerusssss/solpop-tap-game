@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "SolPop — a Telegram Mini App tap game. In-game points only, not cryptocurrency.",
+  "description": "SolPop \u2014 a Telegram Mini App tap game. In-game points only, not cryptocurrency.",
   "engines": {
     "node": ">=22.5"
   },
@@ -15,7 +15,8 @@
     "bot": "tsx src/botMain.ts",
     "test": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "up": "npm install && npm run build && npm start"
+    "up": "npm install && npm run build && npm start",
+    "airdrop:snapshot": "tsx scripts/airdrop-snapshot.ts"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.2.5",
