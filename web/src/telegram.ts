@@ -42,8 +42,20 @@ export function bootTelegram(): void {
   apply();
 }
 
+/** initData from the Telegram SDK, or straight from the launch URL (#tgWebAppData=…) if the SDK failed to load. */
 export function telegramInitData(): string {
-  return window.Telegram?.WebApp?.initData || '';
+  const fromSdk = window.Telegram?.WebApp?.initData;
+  if (fromSdk) return fromSdk;
+  try {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const raw = hash.get('tgWebAppData');
+    if (raw) return raw;
+    const search = new URLSearchParams(window.location.search).get('tgWebAppData');
+    if (search) return search;
+  } catch {
+    /* ignore */
+  }
+  return '';
 }
 
 export function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'light'): void {
