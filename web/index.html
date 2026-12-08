@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#070510" />
+    <meta name="color-scheme" content="dark" />
+    <title>SolPop</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html, body { margin: 0; background: #070510; color: #f6f3ff; }
+      #splash { min-height: 100dvh; display: grid; place-items: center; font-family: Inter, system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+    <div class="stars" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <div id="splash" class="splash">
+      <div class="splash-inner">
+        <div class="splash-orb" aria-hidden="true"></div>
+        <h1 class="wordmark">Sol<span>Pop</span></h1>
+        <p class="tag">Neon meme tap · points, not crypto</p>
+        <div class="loadbar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+
+    <div id="app" class="shell" hidden>
+      <header class="top">
+        <div class="who">
+          <div class="avatar" id="avatar">A</div>
+          <div class="who-text">
+            <div class="brand-row">
+              <span class="brand">SolPop</span>
+              <span id="dev-chip" class="dev-chip" hidden>Preview</span>
+            </div>
+            <div class="name-row">
+              <h1 id="player-name" class="player-name">Player</h1>
+              <span id="lvl-pill" class="lvl-pill" data-tier="0">Bronze</span>
+            </div>
+            <div class="lvl-track" aria-hidden="true"><div id="lvl-fill"></div></div>
+            <div id="lvl-next" class="lvl-next">Bronze</div>
+          </div>
+        </div>
+        <div class="compact-balance" id="compact-balance">
+          <span id="compact-coins">0</span>
+          <small>pts</small>
+        </div>
+      </header>
+
+      <main class="screens" id="screens">
+        <section class="screen" id="screen-tap" data-screen="tap">
+          <div class="hero-points">
+            <div id="balance" class="balance">0</div>
+            <div class="points-label">points</div>
+            <p id="disclaimer" class="disclaimer">In-game points only. Not cryptocurrency, no wallet, no cash value.</p>
+          </div>
+
+          <div id="stage" class="stage">
+            <div class="coin-glow" aria-hidden="true"></div>
+            <div class="coin-float">
+              <div class="coin-shadow" aria-hidden="true"></div>
+              <button id="coin" class="coin-btn" type="button" aria-label="Tap to earn points">
+                <span class="coin-ring" aria-hidden="true"></span>
+                <span class="coin">
+                  <span class="coin-ridge" aria-hidden="true"></span>
+                  <span class="coin-face">
+                    <svg class="mark" viewBox="0 0 200 200" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#f6fff9" />
+                          <stop offset="0.45" stop-color="#7dffe0" />
+                          <stop offset="1" stop-color="#8b5cf6" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M100 32l16 20 10-5-7 22H81l-7-22 10 5z" fill="url(#gem)" />
+                      <ellipse cx="73" cy="100" rx="14" ry="18" fill="#1b1030" />
+                      <ellipse cx="127" cy="100" rx="14" ry="18" fill="#1b1030" />
+                      <ellipse cx="78" cy="94" rx="5" ry="6" fill="#f7fff9" />
+                      <ellipse cx="132" cy="94" rx="5" ry="6" fill="#f7fff9" />
+                      <path d="M76 134c8 18 40 18 48 0" fill="none" stroke="#1b1030" stroke-width="7" stroke-linecap="round" />
+                      <ellipse cx="54" cy="120" rx="8" ry="4.5" fill="#ff8ad4" opacity="0.55" />
+                      <ellipse cx="146" cy="120" rx="8" ry="4.5" fill="#ff8ad4" opacity="0.55" />
+                    </svg>
+                    <span class="shine" aria-hidden="true"></span>
+                  </span>
+                </span>
+              </button>
+            </div>
+            <div id="combo" class="combo" hidden>x3</div>
+          </div>
+          <p id="tap-hint" class="tap-hint">Tap the coin</p>
+
+          <div class="chips" aria-label="Stats">
+            <div class="chip">
+              <b id="chip-tap">1</b>
+              <span>per tap</span>
+            </div>
+            <div class="chip">
+              <b id="chip-regen">1.0</b>
+              <span>per sec</span>
+            </div>
+            <div class="chip" id="chip-passive">
+              <b id="chip-passive-val">0</b>
+              <span id="chip-passive-label">per hour</span>
+            </div>
+          </div>
+
+          <div class="energy">
+            <div class="energy-meta">
+              <span>Energy</span>
+              <span id="energy-label">1,000 / 1,000</span>
+            </div>
+            <div class="energy-track">
+              <div id="energy-fill" class="energy-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-shop" data-screen="shop" hidden></section>
+        <section class="screen" id="screen-earn" data-screen="earn" hidden></section>
+        <section class="screen" id="screen-friends" data-screen="friends" hidden></section>
+        <section class="screen" id="screen-ranks" data-screen="ranks" hidden></section>
+      </main>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="tab active" type="button" data-tab="tap" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 9v6M9 12h6"/></svg>
+          <span>Tap</span>
+        </button>
+        <button class="tab" type="button" data-tab="shop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-14h-7l0-6z"/></svg>
+          <span>Boost</span>
+        </button>
+        <button class="tab" type="button" data-tab="earn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="9" rx="1.6"/><path d="M4 14h16M12 10v9"/><path d="M12 10c-1.6-2.6-4.4-2.8-4.4-.8S10.2 10 12 10s4.4-.6 4.4-.8S13.6 7.4 12 10z"/></svg>
+          <span>Earn</span>
+        </button>
+        <button class="tab" type="button" data-tab="friends">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="2.4"/><circle cx="16" cy="10" r="2"/><path d="M4.6 18.2c.6-2.5 2.4-3.7 4.4-3.7s3.8 1.2 4.4 3.7"/><path d="M13.2 18c.4-1.6 1.5-2.6 3-2.6 1.3 0 2.3.7 2.9 2"/></svg>
+          <span>Friends</span>
+        </button>
+        <button class="tab" type="button" data-tab="ranks">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v2.2A4 4 0 0 1 12 10a4 4 0 0 1-4-3.8V4z"/><path d="M8 6H5.6A2.4 2.4 0 0 0 8 9.2M16 6h2.4A2.4 2.4 0 0 1 16 9.2"/><path d="M12 10v3M9.2 19h5.6M10.2 16.5h3.6"/></svg>
+          <span>Leaderboard</span>
+        </button>
+      </nav>
+
+      <div id="toasts" class="toasts"></div>
+      <div id="floats"></div>
+      <div id="modal-root" hidden></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
